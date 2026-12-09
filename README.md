@@ -40,5 +40,6 @@ Run it locally with `node scripts/fetch-jobs.mjs`; test the filters with `node -
 ## Files
 - `index.html`, `styles.css`, `app.js`: the site.
 - `data/plan.js`, `data/jobs.js`, `data/days.js`: the content. Edit these to change the plan.
+- `data/days-long.js`: the long plan, day by day to the ₹2 Cr offer, built by `node scripts/build-long-days.mjs`. When an offer comes earlier or later, change its date in `M` at the top of that script and re-run it.
 - `data/feed.js`: the live feed, written by `scripts/fetch-jobs.mjs`. Don't edit by hand.
 - `assets/fonts`: self-hosted Archivo and JetBrains Mono.

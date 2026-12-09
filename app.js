@@ -1,6 +1,6 @@
 {
 const {P, FIN, L, CFIN, C, SFIN, S, FFIN, F} = window.PLAN;
-const JOBS = window.JOBS, DAYS = window.DAYS, FEED = window.FEED || {updated: "", jobs: []};
+const JOBS = window.JOBS, SPRINT = window.DAYS, LONG = window.LONG_DAYS || [], DAYS = [...SPRINT, ...LONG], FEED = window.FEED || {updated: "", jobs: []};
 const STATUSES = ["Not applied", "Applied", "Messaged", "Followed up", "Interview", "Offer", "Rejected", "Closed"];
 const KEY = "routeTracker.v1";
 const app = document.getElementById("app");
@@ -63,7 +63,8 @@ function viewToday(date) {
   const applied = JOBS.filter(j => !["Not applied", "Closed"].includes(jstatus(j.id))).length;
   const interviews = JOBS.filter(j => ["Interview", "Offer"].includes(jstatus(j.id))).length;
   const offers = JOBS.filter(j => jstatus(j.id) === "Offer").length;
-  const left = Math.max(0, Math.round((parse(DAYS.at(-1).date) - parse(todayIso())) / 864e5));
+  const plan = i < SPRINT.length ? SPRINT : LONG, planFull = plan.filter(x => x.date <= today && dayState(x).full).length;
+  const left = Math.max(0, Math.round((parse(plan.at(-1).date) - parse(todayIso())) / 864e5));
   const ids = [...new Set((d.outreach.match(/J\d{3}/g) || []))];
   const tasks = tasksOf(d).map(([k, name, dur, text]) => `
     <section class="box pad task${ck[k] ? " done" : ""}" aria-labelledby="t-${k}">
@@ -79,7 +80,7 @@ function viewToday(date) {
     <div class="stack">
       <div class="dayhead">
         <h1>${esc(fmt(date, {weekday: "short"}))} ${esc(fmt(date, {day: "numeric", month: "short"}))}</h1>
-        <p class="meta">Day ${i + 1} of ${DAYS.length} · Week ${d.week} of 13${date === today ? " · today" : ""}</p>
+        <p class="meta">${d.phase ? `Long plan · ${esc(d.phase)} · Week ${d.week}` : `Day ${i + 1} of ${SPRINT.length} · Week ${d.week} of 13`}${date === today ? " · today" : ""}</p>
         ${ds.full ? `<div class="stamp${ds.full ? " go" : ""}" aria-hidden="true">DONE</div>` : ""}
         <div class="nav2">
           <a class="btn" href="#day/${DAYS[Math.max(0, i - 1)].date}"${i === 0 ? ' aria-disabled="true"' : ""}>${I.left}Previous day</a>
@@ -88,7 +89,7 @@ function viewToday(date) {
         </div>
       </div>
       ${before ? `<p class="box pad">The sprint starts ${esc(fmt(DAYS[0].date))}. Here's day 1.</p>` : ""}
-      ${after ? `<p class="box pad">The 13-week sprint has ended. If you've signed an offer, you're serving notice or joining. If not, keep running <a href="#route/cQ">Stage Q</a>. Next: the long plan, starting with <a href="#route/cC">Stage C</a>, toward the ₹2 Cr role.</p>` : ""}
+      ${after ? `<p class="box pad">This is the last day of the long plan. If the ₹2 Cr offer isn't signed yet, keep running <a href="#route/cE">Stage E</a>'s weekly system.</p>` : ""}
       ${tasks || `<p class="empty">Nothing planned for this day.</p>`}
     </div>
     <aside class="stack" aria-label="Progress">
@@ -99,15 +100,15 @@ function viewToday(date) {
         <div class="stat"><b>${interviews}·${offers}</b><span>interviews · offers</span></div>
       </div>
       <div class="box pad stack">
-        <h3>Sprint progress</h3>
-        <div class="bar" role="img" aria-label="${Math.round(100 * daysFull / DAYS.length)}% of days done"><i style="width:${100 * daysFull / DAYS.length}%"></i></div>
-        <p class="note mono">${left} days left · sprint ends ${esc(fmt(DAYS.at(-1).date))}</p>
+        <h3>${plan === SPRINT ? "Sprint" : "Long plan"} progress</h3>
+        <div class="bar" role="img" aria-label="${Math.round(100 * planFull / plan.length)}% of days done"><i style="width:${100 * planFull / plan.length}%"></i></div>
+        <p class="note mono">${left} days left · ${plan === SPRINT ? "sprint" : "long plan"} ends ${esc(fmt(plan.at(-1).date, {day: "numeric", month: "short", year: "numeric"}))}</p>
       </div>
       <div class="box pad stack">
         <h3>Goals</h3>
         <dl class="kv goals" style="margin:0">
           <dt>Short plan</dt><dd>An AI engineer offer of at least ₹80,000 a month (₹10 LPA fixed), remote or Delhi-NCR, by week 10. Resign only after you sign (<a href="#route/cQ">Stage Q</a>).</dd>
-          <dt>Long plan</dt><dd>A ₹2 Cr WFH role in three more offers: $80k remote (<a href="#route/cC">Stage C</a>), $140k senior (<a href="#route/cD">Stage D</a>), then staff at ₹2 Cr (<a href="#route/cE">Stage E</a>), about 2 to 3 years.</dd>
+          <dt>Long plan</dt><dd>A ₹2 Cr WFH role in three more offers: $80k remote (<a href="#route/cC">Stage C</a>), $140k senior (<a href="#route/cD">Stage D</a>), then staff at ₹2 Cr (<a href="#route/cE">Stage E</a>): about 3.5 to 4 years, around 2030, sooner if offers come faster.</dd>
         </dl>
       </div>
       <div class="box pad stack">
@@ -124,12 +125,14 @@ function viewToday(date) {
 }
 
 // ---------- Days ----------
-function viewDays() {
-  const today = todayIso(), weeks = {};
-  DAYS.forEach(d => (weeks[d.week] ||= []).push(d));
-  app.innerHTML = `<div class="stack"><h1>13 weeks</h1>
-    <p class="lede">Lime: every task done. Striped: some done. Red edge: a past day left open. Tap a day to open it.</p>
-    ${Object.entries(weeks).map(([w, ds]) => `<div class="week"><h3>Week ${w}<br><span class="note">${esc(fmt(ds[0].date, {day: "numeric", month: "short"}))}</span></h3>
+function viewDays(arg) {
+  const today = todayIso(), long = arg === "long", groups = {};
+  // sprint: one row per week; long plan: one row per month, labelled with its phase
+  (long ? LONG : SPRINT).forEach(d => (groups[long ? d.date.slice(0, 7) : d.week] ||= []).push(d));
+  app.innerHTML = `<div class="stack"><h1>${long ? "Long plan" : "13 weeks"}</h1>
+    <nav class="seg" aria-label="Day lists">${[["", "Sprint (13 weeks)"], ["/long", "Long plan (by month)"]].map(([k, n]) => `<a href="#days${k}" aria-current="${k === (long ? "/long" : "")}">${n}</a>`).join("")}</nav>
+    <p class="lede">${long ? `From the end of the sprint to the ₹2 Cr offer. Dates assume you join the new job on ${esc(fmt(LONG.find(d => d.phase === "New job, first 90 days").date, {day: "numeric", month: "short", year: "numeric"}))}; if an offer comes earlier or later, ask Claude to shift the plan. ` : ""}Lime: every task done. Striped: some done. Red edge: a past day left open. Tap a day to open it.</p>
+    ${Object.entries(groups).map(([w, ds]) => `<div class="week"><h3>${long ? `${esc(parse(w + "-01").toLocaleDateString("en-IN", {month: "short", year: "numeric"}))}<br><span class="note">${esc(ds[0].phase)}</span>` : `Week ${w}<br><span class="note">${esc(fmt(ds[0].date, {day: "numeric", month: "short"}))}</span>`}</h3>
     <div class="dgrid">${ds.map(d => { const s = dayState(d); const cls = d.date === today ? "now" : s.full ? "full" : s.n ? "part" : d.date < today ? "miss" : "";
       return `<a class="dtile ${cls}" href="#day/${d.date}" aria-label="${esc(fmt(d.date, {weekday: "long", day: "numeric", month: "long"}))}: ${s.n} of ${s.of} done"><span class="wd">${esc(fmt(d.date, {weekday: "short"}))}</span><b>${parse(d.date).getDate()}</b><span>${s.n}/${s.of}</span></a>`; }).join("")}</div></div>`).join("")}
   </div>`;
@@ -326,7 +329,7 @@ function route() {
   const tab = v === "day" ? "today" : v;
   document.querySelectorAll(".nav a,.tabbar a").forEach(a => a.getAttribute("href") === "#" + tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   if (v === "day") viewToday(arg);
-  else if (v === "days") viewDays();
+  else if (v === "days") viewDays(arg);
   else if (v === "jobs") arg === "feed" ? viewFeed() : viewJobs(arg);
   else if (v === "route") { if (arg && GROUPS[arg]) { rg = arg; viewRoute(); } else viewRoute(arg); }
   else if (v === "you") viewYou();
