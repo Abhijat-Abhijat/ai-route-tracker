@@ -38,12 +38,12 @@ const tasksOf = d => [["m", "Morning", "90 min", d.morning], ["e", "Evening", "2
 const dayState = d => { const ts = tasksOf(d), ck = st.day[d.date] || {}; const n = ts.filter(x => ck[x[0]]).length; return {n, of: ts.length, full: ts.length && n === ts.length}; };
 
 // turn plan references in task text into links: Level N, S/F drills, career stages, job ids
-const STAGE = {A: "cA", A2: "cA2", B: "cB", C: "cC", D: "cD", E: "cE"};
+const STAGE = {A: "cA", A2: "cA2", Q: "cQ", B: "cB", C: "cC", D: "cD", E: "cE"};
 const linkify = text => esc(text)
   .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (m, t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`)
   .replace(/\bLevel (\d{1,2})\b/g, (m, n) => `<a href="#route/l${n}">${m}</a>`)
   .replace(/\b(?:Skill drill |Fundamentals )?\b([SF]\d{1,2})\b/g, (m, id) => `<a href="#route/s${id}">${m}</a>`)
-  .replace(/\bCareer (A2|A|B|C|D|E)\b/g, (m, id) => `<a href="#route/${STAGE[id]}">${m}</a>`)
+  .replace(/\bCareer (A2|A|Q|B|C|D|E)\b/g, (m, id) => `<a href="#route/${STAGE[id]}">${m}</a>`)
   .replace(/\b(J\d{3})\b/g, (m, id) => jobById[id] ? `<a href="#jobs/${id}">${id}</a>` : m);
 
 const statusSelect = (id, cls = "select") => `<label class="vh" for="st-${id}">Status of ${id}</label><select class="${cls}" id="st-${id}" data-job="${id}">${STATUSES.map(s => `<option${s === jstatus(id) ? " selected" : ""}>${s}</option>`).join("")}</select>`;
@@ -88,7 +88,7 @@ function viewToday(date) {
         </div>
       </div>
       ${before ? `<p class="box pad">The sprint starts ${esc(fmt(DAYS[0].date))}. Here's day 1.</p>` : ""}
-      ${after ? `<p class="box pad">The 13-week sprint has ended. You should be joining your new role now. Next: finish the build levels in Route and start <a href="#route/cD">Stage D</a> toward the ₹2 Cr role.</p>` : ""}
+      ${after ? `<p class="box pad">The 13-week sprint has ended. If you've signed an offer, you're serving notice or joining. If not, keep running <a href="#route/cQ">Stage Q</a>. Next: the long plan, starting with <a href="#route/cC">Stage C</a>, toward the ₹2 Cr role.</p>` : ""}
       ${tasks || `<p class="empty">Nothing planned for this day.</p>`}
     </div>
     <aside class="stack" aria-label="Progress">
@@ -106,8 +106,8 @@ function viewToday(date) {
       <div class="box pad stack">
         <h3>Goals</h3>
         <dl class="kv goals" style="margin:0">
-          <dt>Now</dt><dd>Accept an AI engineer offer (Delhi NCR or remote) by week 10, join about 10 Mar 2027.</dd>
-          <dt>End goal</dt><dd>A ₹2 Cr remote role: senior at $140k+ about 12 months after joining (<a href="#route/cD">Stage D</a>), then staff at ₹2 Cr (<a href="#route/cE">Stage E</a>).</dd>
+          <dt>Short plan</dt><dd>An AI engineer offer of at least ₹80,000 a month (₹10 LPA fixed), remote or Delhi-NCR, by week 10. Resign only after you sign (<a href="#route/cQ">Stage Q</a>).</dd>
+          <dt>Long plan</dt><dd>A ₹2 Cr WFH role in three more offers: $80k remote (<a href="#route/cC">Stage C</a>), $140k senior (<a href="#route/cD">Stage D</a>), then staff at ₹2 Cr (<a href="#route/cE">Stage E</a>), about 2 to 3 years.</dd>
         </dl>
       </div>
       <div class="box pad stack">
@@ -238,7 +238,7 @@ function card(l, k, tk, badge, sub) {
   </article>`;
 }
 const GROUPS = {
-  career: ["Career", () => C.map(l => card(l, "c" + l.id, "c" + l.id, l.id, `Career stage · ${l.when}`))],
+  career: ["Career", () => C.map(l => card(l, "c" + l.id, "c" + l.id, l.id, `${l.plan} · ${l.when}`))],
   skills: ["Skill drills", () => S.map(l => card(l, "s" + l.id, "s" + l.id, l.id, `Skill drill · ${l.when}`))],
   fund: ["Fundamentals", () => F.map(l => card(l, "s" + l.id, "s" + l.id, l.id, `Fundamentals · ${l.when}`))],
   build: ["Build levels", () => L.map((l, i) => card(l, "l" + i, String(i), i, `Level ${i} · ${P[l.p][0]} · about ${l.wk}`))],
