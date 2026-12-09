@@ -27,3 +27,4 @@ A static site (no build step) combining the AI engineer route and the 13-week jo
 - `index.html`, `styles.css`, `app.js`: the site.
 - `data/plan.js`, `data/jobs.js`, `data/days.js`: the content. Edit these to change the plan.
 - `assets/fonts`: self-hosted Archivo and JetBrains Mono.
+
