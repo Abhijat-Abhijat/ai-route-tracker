@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-impeccable-ignore="hard-offset-shadow">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Route to 2 Cr: daily tracker</title>
+<meta name="description" content="Abhijat's daily tracker: a 13-week sprint to an AI engineer job, 102 target roles, and the full route to a ₹2 Cr remote role.">
+<meta name="theme-color" content="#f3efe6">
+<meta property="og:title" content="Route to 2 Cr: daily tracker">
+<meta property="og:description" content="A 13-week sprint to an AI engineer job, tracked day by day.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121212'/%3E%3Cpath d='M8 17l5 5 11-12' fill='none' stroke='%23d7ff3a' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#today"><b>2CR</b> Route tracker</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#today">Today</a><a href="#days">Days</a><a href="#jobs">Jobs</a><a href="#route">Route</a><a href="#you">You &amp; sync</a>
+    </nav>
+  </div>
+</header>
+<main id="app" class="wrap" tabindex="-1"></main>
+<nav class="tabbar" aria-label="Main">
+  <a href="#today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Today</a>
+  <a href="#days"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Days</a>
+  <a href="#jobs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V4h6v4"/></svg>Jobs</a>
+  <a href="#route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h6a4 4 0 000-8h-2a4 4 0 010-8h6"/></svg>Route</a>
+  <a href="#you"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>You</a>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<template id="profile"><section class="box pad two">
+  <div>
+    <h2>How to follow it</h2>
+    <ol class="rules">
+      <li>Work about 2 hours a day, 6 days a week.</li>
+      <li>Do the steps in order. Don't skip one, don't swap a tool.</li>
+      <li>Tick each step when it's done. Ticks stay in this browser.</li>
+      <li>Every level ends with its interview questions, the Break-it attacks, a public post and a review from Claude, who quizzes you on the questions. Career stages end with a review too. You move on only when the review says ready.</li>
+      <li>Stuck for more than an hour: paste the error and the code to Claude.</li>
+      <li>If a free plan named here has changed when you reach it, tell Claude and it will give you the replacement.</li>
+    </ol>
+    <h3 style="margin-top:24px">What the review checks</h3>
+    <div class="rub">
+      <div><b>Works</b><p>Every check passes, with evidence.</p></div>
+      <div><b>Correct</b><p>Edge cases, errors, retries.</p></div>
+      <div><b>Secure</b><p>Secrets, input, tenants, injection.</p></div>
+      <div><b>Cost</b><p>Tokens and money measured.</p></div>
+      <div><b>Tested</b><p>Risky logic has tests.</p></div>
+      <div><b>Observable</b><p>Failures explained from logs.</p></div>
+      <div><b>Simple</b><p>Nothing that isn't needed.</p></div>
+      <div><b>Learned</b><p>Notes show the why.</p></div>
+    </div>
+  </div>
+  <div>
+    <h2>The stack, decided</h2>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Job</th><th>You use</th></tr></thead>
+      <tbody>
+        <tr><td>Language, tools</td><td>Python 3.12, uv, Git, GitHub, VS Code</td></tr>
+        <tr><td>LLM and embeddings</td><td>Gemini API (Flash, Flash-Lite, gemini-embedding-001)</td></tr>
+        <tr><td>Speech to text</td><td>Groq Whisper</td></tr>
+        <tr><td>Text to speech</td><td>Kokoro</td></tr>
+        <tr><td>Backend</td><td>FastAPI, SQLAlchemy, Alembic</td></tr>
+        <tr><td>Database, auth, files</td><td>Supabase (Postgres, pgvector, Auth, Storage)</td></tr>
+        <tr><td>Cache, limits</td><td>Upstash Redis</td></tr>
+        <tr><td>Job queue</td><td>Your own Postgres queue</td></tr>
+        <tr><td>OCR</td><td>Docling, Gemini vision as fallback</td></tr>
+        <tr><td>Images, media storage</td><td>Cloudflare Workers AI (FLUX.1 schnell), Cloudflare R2</td></tr>
+        <tr><td>Video and GPUs</td><td>ffmpeg, Modal (LTX-Video, vLLM)</td></tr>
+        <tr><td>Agents</td><td>Your own loop, then LangGraph, MCP</td></tr>
+        <tr><td>Frontend</td><td>Next.js on Vercel</td></tr>
+        <tr><td>Payments</td><td>Razorpay test mode</td></tr>
+        <tr><td>Hosting</td><td>Render (API), Koyeb (worker), Cloudflare (domain, WAF)</td></tr>
+        <tr><td>Observability</td><td>OpenTelemetry, Grafana Cloud, Langfuse, Sentry, k6</td></tr>
+        <tr><td>Training</td><td>Google Colab, Unsloth, TRL, Qwen2.5-1.5B-Instruct</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">All free tiers except one cheap domain in Level 14. Create each account when its step asks.</p>
+  </div>
+</section>
+<section class="box pad two">
+  <div>
+    <h2>Your starting point</h2>
+    <p class="use">From your resume, GitHub and portfolio, December 2026.</p>
+    <h3>What already counts</h3>
+    <ul class="rules">
+      <li>About 4 years shipping software, 2.5 of them on production AI for UBS: multi-agent systems, KYC document OCR, an evaluation framework, and knowledge-graph retrieval that lifted eval accuracy from about 60% to 80% on 100-page reports.</li>
+      <li>Leadership: Utilverse adopted by 15+ teams, promoted to lead a team, interns mentored.</li>
+      <li>Client-facing work with a founder and bank stakeholders, which is what forward-deployed roles look for.</li>
+      <li>Product taste: shipped apps with careful READMEs and a designed portfolio.</li>
+      <li>Now: ₹4.2 LPA at TCS, 90-day notice period.</li>
+    </ul>
+  </div>
+  <div>
+    <h3 style="margin-top:6px">What stops offers today</h3>
+    <ul class="rules">
+      <li>No coding-interview practice and no system design study. Most loops test both.</li>
+      <li>Little public proof a stranger can check: one outside pull request (closed), 2 followers, and repos with 4 to 13 commits pushed in a day or two.</li>
+      <li>Your best AI work is private client work. Nothing public shows evals, cost or scale.</li>
+      <li>Resume risks: a leftover placeholder, an AI project described with 5 agents whose repo has 8, and ASH OS, which is being removed.</li>
+      <li>Many resume skills (Node, React Native, Electron, Azure, Splunk, CrewAI and more) that you haven't yet practised explaining under questioning.</li>
+      <li>A 90-day notice period, which many startups find long.</li>
+    </ul>
+    <h3>What changed for you</h3>
+    <ul class="l">
+      <li>Levels 0 to 3 shortened to about 3 weeks; Levels 8 and 9 shortened.</li>
+      <li>Level 4 adds your knowledge-graph retrieval as a public, measured signature project.</li>
+      <li>Coding and system design start this week. In the 13-week sprint you resign on day 2 (10 Dec), apply from Friday 11 December, aim to accept an offer by week 10 and join about 10 March 2027. The ₹2 Cr remote role stays the end goal (career stages D and E).</li>
+      <li>Stage A fixes the resume and GitHub first. Posts go in your portfolio's Journal.</li>
+      <li>First offer target raised to $80,000, about 17 times your current pay. Remote employers pay to the role's market band, not your current salary, so the plan has you never share it. A fixed fallback applies at week 24.</li>
+      <li>16 skill drills, weeks 1 to 8, so you can defend every skill on your resume.</li>
+      <li>13 fundamentals drills, weeks 9 to 21, covering what interviewers check under your claims.</li>
+      <li>A red-flags stage: things that quietly cost offers or fail background checks.</li>
+    </ul>
+  </div>
+</section>
+<section class="box pad two">
+  <div>
+    <h2>The honest math</h2>
+    <ul class="rules">
+      <li>₹2 Cr a year is about $225,000–240,000, depending on the rupee.</li>
+      <li>India ML and AI engineers on Levels.fyi: median about ₹29 L, 90th percentile about ₹74 L (as reported by Masai School).</li>
+      <li>India-based remote roles at US companies commonly pay $80,000–150,000. Senior and staff global-remote AI roles reach $180,000–260,000.</li>
+      <li>So ₹2 Cr is the very top of the market. This route climbs there in three offers: at least $80,000 (around month 6), at least $140,000 (around month 18), at least $235,000 (around month 30).</li>
+      <li>These dates are set for your starting point below and assume 2 hours a day.</li>
+      <li>No plan can promise an offer. This one makes sure you have the skills, the public proof and the number of applications those offers go to.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>What the top roles ask for</h2>
+    <ul class="rules">
+      <li>Production Python, APIs and cloud deployment: the build track.</li>
+      <li>Agents, RAG and, above all, evaluation, which job-post analyses call the most-cited differentiator: Levels 4, 8, 9 and 15.</li>
+      <li>Talking to customers and breaking down vague problems, the core of forward-deployed and applied AI roles: the career track and the capstone.</li>
+      <li>Visible proof: public write-ups and merged open-source pull requests, which remote employers read before they talk to you.</li>
+    </ul>
+    <h3>Sources</h3>
+    <ul class="l">
+      <li><a href="https://www.masaischool.com/resources/machine-learning-engineer-salary-in-india" target="_blank" rel="noopener">Masai School: ML engineer salary in India, 2026 (Levels.fyi slice)</a></li>
+      <li><a href="https://www.levels.fyi/t/software-engineer/locations/india" target="_blank" rel="noopener">Levels.fyi: software engineer pay in India</a></li>
+      <li><a href="https://aidevboard.com/research/workplace-analysis" target="_blank" rel="noopener">AI Dev Jobs: remote vs onsite AI engineer pay, 2026</a></li>
+      <li><a href="https://iitianvibes.com/blog/usd-remote-engineering-india-2026-playbook/" target="_blank" rel="noopener">The $100k playbook: how Indians land US remote roles</a></li>
+      <li><a href="https://getperspective.ai/blog/2026-fde-hiring-trends-what-1000-job-posts-reveal" target="_blank" rel="noopener">Perspective AI: what 1,000 FDE job posts ask for</a></li>
+    </ul>
+  </div>
+</section></template>
+<script src="data/plan.js"></script>
+<script src="data/jobs.js"></script>
+<script src="data/days.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
