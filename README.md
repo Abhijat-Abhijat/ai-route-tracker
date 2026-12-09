@@ -23,8 +23,22 @@ A static site (no build step) combining the AI engineer route and the 13-week jo
 - **Route** has every level, skill drill, fundamentals drill and career stage, with steps, links, interview questions and the review request.
 - **You & sync**: progress lives in each browser. Copy your progress code on one device and load it on the other.
 
+## Live job feed (free)
+**Jobs → Live feed** lists AI engineering roles that are remote from India or in Delhi-NCR. A GitHub Action ([.github/workflows/job-feed.yml](.github/workflows/job-feed.yml)) refreshes it every 3 hours from:
+- company career pages on Greenhouse, Lever and Ashby (edit the list in `scripts/companies.json`),
+- the current Hacker News "Who is hiring" thread,
+- Remote OK and Remotive.
+
+LinkedIn, Naukri and Wellfound have no free API and forbid scraping, so set up their own job alerts instead.
+
+Setup, once the repo is on GitHub:
+1. Actions tab → enable workflows → **Job feed** → Run workflow, to test it.
+2. Phone alerts (optional): install the ntfy app, subscribe to a hard-to-guess topic such as `abhijat-jobs-x7k2q9`, and add it as the repository secret `NTFY_TOPIC` (Settings → Secrets and variables → Actions). Every run that finds new roles sends one notification.
+
+Run it locally with `node scripts/fetch-jobs.mjs`; test the filters with `node --test scripts/`.
+
 ## Files
 - `index.html`, `styles.css`, `app.js`: the site.
 - `data/plan.js`, `data/jobs.js`, `data/days.js`: the content. Edit these to change the plan.
+- `data/feed.js`: the live feed, written by `scripts/fetch-jobs.mjs`. Don't edit by hand.
 - `assets/fonts`: self-hosted Archivo and JetBrains Mono.
-

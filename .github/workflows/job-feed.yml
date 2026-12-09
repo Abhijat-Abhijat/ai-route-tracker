@@ -1,0 +1,33 @@
+name: Job feed
+on:
+  schedule:
+    - cron: "17 */3 * * *" # every 3 hours (UTC)
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: job-feed
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/
+      - run: node scripts/fetch-jobs.mjs
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      - name: Commit if changed
+        run: |
+          git diff --quiet data/feed.js && exit 0
+          git config user.name "job-feed-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Job feed update" data/feed.js
+          git push
+          # pushes made with GITHUB_TOKEN may not start a Pages build on their own
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,6 @@
+{
+  "_help": "Company slugs from each career-page system. Find one in the posting URL: job-boards.greenhouse.io/<slug>, jobs.lever.co/<slug>, jobs.ashbyhq.com/<slug>.",
+  "greenhouse": ["anthropic", "databricks", "scaleai", "togetherai", "gleanwork", "gitlab", "elastic", "mongodb", "samsara", "twilio", "okta", "cloudflare", "datadog", "vercel", "grafanalabs", "airtable", "instacart", "stripe", "zscaler", "razorpaysoftwareprivatelimited", "agoda", "canonical"],
+  "lever": ["netomi", "zeta", "palantir", "cred", "meesho", "paytm", "jobgether"],
+  "ashby": ["openai", "cohere", "perplexity", "langchain", "replit", "notion", "linear", "supabase", "ramp", "modal", "elevenlabs", "sierra", "decagon", "writer", "weaviate", "Railway", "SigNoz", "apollo", "atlan", "bolna", "clickhouse", "handshake", "lyzr", "oscilar", "sardine", "sarvam", "zapier"]
+}

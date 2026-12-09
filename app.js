@@ -1,6 +1,6 @@
 {
 const {P, FIN, L, CFIN, C, SFIN, S, FFIN, F} = window.PLAN;
-const JOBS = window.JOBS, DAYS = window.DAYS;
+const JOBS = window.JOBS, DAYS = window.DAYS, FEED = window.FEED || {updated: "", jobs: []};
 const STATUSES = ["Not applied", "Applied", "Messaged", "Followed up", "Interview", "Offer", "Rejected", "Closed"];
 const KEY = "routeTracker.v1";
 const app = document.getElementById("app");
@@ -137,6 +137,7 @@ function viewDays() {
 
 // ---------- Jobs ----------
 let jf = {q: "", status: "All", mode: "All", due: "All"};
+const jobsNav = cur => `<nav class="seg" aria-label="Job lists">${[["", `Plan list (${JOBS.length})`], ["/feed", `Live feed (${FEED.jobs.length})`]].map(([k, n]) => `<a href="#jobs${k}" aria-current="${k === cur}">${n}</a>`).join("")}</nav>`;
 function viewJobs(focus) {
   const today = todayIso(), weekEnd = iso(new Date(parse(today).getTime() + 6 * 864e5));
   const counts = Object.fromEntries(STATUSES.map(s => [s, 0])); JOBS.forEach(j => counts[jstatus(j.id)]++);
@@ -149,7 +150,7 @@ function viewJobs(focus) {
     if (jf.due === "Follow-ups due" && !(j.follow <= today && ["Applied", "Messaged"].includes(s))) return false;
     return true;
   });
-  app.innerHTML = `<div class="stack"><h1>${JOBS.length} roles</h1>
+  app.innerHTML = `<div class="stack"><h1>${JOBS.length} roles</h1>${jobsNav("")}
     <p class="lede">Ordered by when the plan has you ready. Pay in lime is what the employer posted; the rest is Claude's estimate. Emails appear only where a company published one.</p>
     <div class="tally" aria-label="Status counts">${STATUSES.map(s => `<span class="chip${counts[s] && s !== "Not applied" ? " lime" : ""}">${esc(s)} <b class="mono">${counts[s]}</b></span>`).join("")}</div>
     <div class="filters box pad">
@@ -184,6 +185,38 @@ function viewJobs(focus) {
   const bind = (id, k) => document.getElementById(id).addEventListener(id === "f-q" ? "input" : "change", e => { jf[k] = e.target.value; const pos = e.target.selectionStart; viewJobs(); const el = document.getElementById(id); el.focus(); if (id === "f-q") el.setSelectionRange(pos, pos); });
   bind("f-q", "q"); bind("f-status", "status"); bind("f-mode", "mode"); bind("f-due", "due");
   if (focus) spot(focus);
+}
+
+// ---------- Live feed: data/feed.js, refreshed every 3 h by .github/workflows/job-feed.yml ----------
+let ff = {q: "", status: "All", fresh: false};
+function viewFeed() {
+  const recent = iso(new Date(Date.now() - 2 * 864e5));
+  const list = FEED.jobs.filter(j => {
+    if (ff.q && !`${j.company} ${j.title} ${j.location}`.toLowerCase().includes(ff.q.toLowerCase())) return false;
+    if (ff.status !== "All" && jstatus(j.id) !== ff.status) return false;
+    return !ff.fresh || j.seen >= recent;
+  });
+  app.innerHTML = `<div class="stack"><h1>Live feed</h1>${jobsNav("/feed")}
+    <p class="lede">AI roles that are remote from India or in Delhi-NCR, from company career pages, Hacker News Who is hiring, Remote OK and Remotive. ${FEED.updated ? `Last change ${esc(new Date(FEED.updated).toLocaleString("en-IN", {dateStyle: "medium", timeStyle: "short"}))}.` : "Not fetched yet."}</p>
+    <p class="note">LinkedIn, Naukri and Wellfound don't allow automated reading: turn on their own job alerts for "AI engineer", remote or Delhi-NCR, posted in the last 24 hours.</p>
+    <div class="filters box pad">
+      <label class="field">Search<input class="input" id="g-q" type="search" placeholder="Company, title, place" value="${esc(ff.q)}"></label>
+      <label class="field">Status<select class="select" id="g-status">${["All", ...STATUSES].map(s => `<option${s === ff.status ? " selected" : ""}>${s}</option>`).join("")}</select></label>
+      <label class="field">Found<select class="select" id="g-fresh">${["Any time", "Last 2 days"].map(s => `<option${(s !== "Any time") === ff.fresh ? " selected" : ""}>${s}</option>`).join("")}</select></label>
+    </div>
+    <p class="note mono" aria-live="polite">${list.length} shown</p>
+    ${list.map(j => { const s = jstatus(j.id);
+      return `<article class="box pad job card${s !== "Not applied" ? " applied" : ""}">
+      <div class="stack" style="--gap:10px">
+        <p class="row">${j.seen >= recent ? `<span class="chip lime">New</span>` : ""}<span class="chip">${esc(j.via)}</span></p>
+        <h3><span class="co">${esc(j.company)}</span> · ${esc(j.title)}</h3>
+        <p class="note">${esc(j.location)}</p>
+        <p class="mono note">Posted ${esc(fmt(j.posted))} · found ${esc(fmt(j.seen))}</p>
+      </div>
+      <div class="side">${statusSelect(j.id)}<a class="btn lime" href="${esc(j.url)}" target="_blank" rel="noopener">Open on ${esc(j.via)}${I.out}</a></div></article>`; }).join("") || `<p class="empty">No roles match. Clear a filter.</p>`}
+  </div>`;
+  const bind = (id, k, ev) => document.getElementById(id).addEventListener(ev, e => { ff[k] = k === "fresh" ? e.target.value !== "Any time" : e.target.value; const pos = e.target.selectionStart; viewFeed(); const el = document.getElementById(id); el.focus(); if (id === "g-q") el.setSelectionRange(pos, pos); });
+  bind("g-q", "q", "input"); bind("g-status", "status", "change"); bind("g-fresh", "fresh", "change");
 }
 
 // ---------- Route ----------
@@ -294,7 +327,7 @@ function route() {
   document.querySelectorAll(".nav a,.tabbar a").forEach(a => a.getAttribute("href") === "#" + tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   if (v === "day") viewToday(arg);
   else if (v === "days") viewDays();
-  else if (v === "jobs") viewJobs(arg);
+  else if (v === "jobs") arg === "feed" ? viewFeed() : viewJobs(arg);
   else if (v === "route") { if (arg && GROUPS[arg]) { rg = arg; viewRoute(); } else viewRoute(arg); }
   else if (v === "you") viewYou();
   else viewToday();
