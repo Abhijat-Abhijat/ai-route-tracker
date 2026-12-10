@@ -17,10 +17,18 @@ A static site (no build step) combining the AI engineer route and the 13-week jo
 4. After a minute the site is live at `https://<your-username>.github.io/route-tracker/`.
 
 ## Use it
-- **Today** shows the day's morning, evening and outreach tasks; tick each when done.
+- **Today** shows your next morning, evening and outreach task. Anything left unticked carries over to the next day; tick one early and the next one in the plan appears straight away. The tick still counts for the day it was planned for. Press **Skip** to drop a task without doing it; it stops coming back but doesn't count as done. Open that day from Days to unskip it.
+- **This week** (on Today) counts applications, replies, interviews and LeetCode problems since Monday against weekly targets (15, 2, 1, 14). Counts start from when you set a job status or tick a task, so earlier activity isn't included. Change targets in `TARGETS` in app.js.
+- **Follow-ups due** (on Today) lists jobs still at Applied or Messaged 5 days after you set that status. Send a short note, then set the status to Followed up and the job drops off the list.
+- **Revision due** (on Today): when you tick a morning task, its LeetCode problems come back 3, 7 and 21 days later. Solve each again from a blank editor. **Got it** moves it to the next gap; **Couldn't** brings it back in 3 days. After three passes it's learned and stops coming back.
+- **Interviews** (Jobs → Interviews): log each round with the questions asked and what went badly. The last three weak spots show on Today.
+- **Offers** (Jobs → Offers): add each offer and compare them side by side: fixed pay, estimated in-hand a month, variable, joining bonus, year-1 total, where you'd work, notice buyout and learning. Lime marks the best in each row; ✓ means at least ₹80,000 a month in hand. In-hand is an estimate (new tax regime, FY 2025-26 slabs, ₹1,800/month PF); check the salary breakup.
 - **Days** shows all 91 days; tap one to open it.
 - **Jobs** has all 102 roles with filters and a status for each.
 - **Route** has every level, skill drill, fundamentals drill and career stage, with steps, links, interview questions and the review request.
+- **Monthly review** (Growth, and a prompt on Today in the first week of each month): four questions about last month next to its numbers. Save it, then **Copy for Claude** to get the plan adjusted. Your focus for the month shows on Today.
+- **Pay ladder** (Growth): add a point each time your fixed pay changes; the chart plots it against the plan's targets (₹10 L, $80k, $140k, ₹2 Cr at ₹88/$, dated from the long plan) and says whether you're on track. A table view has the same numbers.
+- **Proof list** (Growth): shipped projects, posts, merged PRs and talks with links and what each shows. **Copy as resume bullets** turns it into a list for your resume.
 - **You & sync**: progress lives in each browser. Copy your progress code on one device and load it on the other.
 
 ## Live job feed (free)

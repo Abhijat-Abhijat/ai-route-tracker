@@ -40,7 +40,7 @@ a:hover{text-decoration-color:var(--red)}
 .nav a:hover{border-color:var(--ink)}
 .nav a[aria-current=page]{background:var(--ink);color:var(--lime)}
 @media(min-width:900px){.nav{display:flex}}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--paper);border-top:var(--bw) solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--paper);border-top:var(--bw) solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;font-size:12.5px}
 .tabbar a svg{width:22px;height:22px}
 .tabbar a[aria-current=page]{background:var(--lime);box-shadow:inset 0 3px 0 var(--ink)}
