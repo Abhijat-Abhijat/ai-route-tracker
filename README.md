@@ -25,11 +25,11 @@ A static site (no build step) combining the AI engineer route and the 13-week jo
 - **Offers** (Jobs → Offers): add each offer and compare them side by side: fixed pay, estimated in-hand a month, variable, joining bonus, year-1 total, where you'd work, notice buyout and learning. Lime marks the best in each row; ✓ means at least ₹80,000 a month in hand. In-hand is an estimate (new tax regime, FY 2025-26 slabs, ₹1,800/month PF); check the salary breakup.
 - **Days** shows all 91 days; tap one to open it.
 - **Jobs** has all 102 roles with filters and a status for each.
-- **Route** has every level, skill drill, fundamentals drill and career stage, with steps, links, interview questions and the review request.
+- **Route** has every level, skill drill, fundamentals drill and career stage, with steps, links, interview questions and the review request. **Route → Messages** has 7 copy-paste messages for referrals, follow-ups, thank-yous and offers, each with when to send it and what to do next.
 - **Monthly review** (Growth, and a prompt on Today in the first week of each month): four questions about last month next to its numbers. Save it, then **Copy for Claude** to get the plan adjusted. Your focus for the month shows on Today.
 - **Pay ladder** (Growth): add a point each time your fixed pay changes; the chart plots it against the plan's targets (₹10 L, $80k, $140k, ₹2 Cr at ₹88/$, dated from the long plan) and says whether you're on track. A table view has the same numbers.
 - **Proof list** (Growth): shipped projects, posts, merged PRs and talks with links and what each shows. **Copy as resume bullets** turns it into a list for your resume.
-- **You & sync**: progress lives in each browser. Copy your progress code on one device and load it on the other.
+- **You & sync**: progress lives in each browser. Copy your progress code on one device and load it on the other. Today reminds you to download a backup file every 7 days; to restore, pick that file under "Or load a backup file".
 
 ## Live job feed (free)
 **Jobs → Live feed** lists AI engineering roles that are remote from India or in Delhi-NCR. A GitHub Action ([.github/workflows/job-feed.yml](.github/workflows/job-feed.yml)) refreshes it every 3 hours from:

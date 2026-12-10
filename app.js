@@ -10,6 +10,7 @@ const app = document.getElementById("app");
 // ivs: interview log; rev[url]: LeetCode revision {n: name, src: "date:m", s: stage 0-3 (3 = learned), due}
 // offers: [{id, at (date added), company, fixed, variable (LPA), bonus (₹), mode, buyout, learn 1-5, by (date), notes}]
 // proof: [{id, type, title, url, date, shows}]; pay: [{id, date, lpa}] actual pay over time; reviews["YYYY-MM"]: {moved, stalled, cut, focus}
+// backupAt: date of the last downloaded backup file
 const blank = () => ({day: {}, steps: {}, done: [], cdone: [], jobs: {}, doneOn: {}, ivs: [], rev: {}, offers: [], proof: [], pay: [], reviews: {}});
 let st;
 try { st = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { st = blank(); }
@@ -24,6 +25,11 @@ const todayIso = () => iso(new Date());
 const dayIdx = s => DAYS.findIndex(d => d.date === s);
 const clampDay = s => s < DAYS[0].date ? DAYS[0].date : s > DAYS.at(-1).date ? DAYS.at(-1).date : s;
 const jobById = Object.fromEntries([...FEED.jobs, ...JOBS].map(j => [j.id, j]));
+const downloadBackup = () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(st, null, 1)], {type: "application/json"}));
+  a.download = `route-tracker-backup-${todayIso()}.json`; document.body.append(a); a.click(); a.remove();
+  st.backupAt = todayIso(); save(); toast("Backup saved to your Downloads folder");
+};
 const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
 // follow up 5 days after you applied or messaged; jobs without a logged date fall back to the plan's follow-up date
 const followDue = id => { const s = jstatus(id), at = ((st.jobs[id] || {}).log || {})[s]; return ["Applied", "Messaged"].includes(s) && (at ? addDays(at, 5) : jobById[id].follow || "9999") <= todayIso(); };
@@ -98,6 +104,8 @@ function viewToday(date) {
   const plan = i < SPRINT.length ? SPRINT : LONG, planFull = plan.filter(x => x.date <= today && dayState(x).full).length;
   const left = Math.max(0, Math.round((parse(plan.at(-1).date) - parse(todayIso())) / 864e5));
   const lastMonth = prevMonth(todayIso().slice(0, 7)), reviewDue = queue && +todayIso().slice(8) <= 7 && lastMonth >= DAYS[0].date.slice(0, 7) && !st.reviews[lastMonth], focus = (st.reviews[lastMonth] || {}).focus;
+  const hasData = Object.keys(st.day).length || Object.keys(st.jobs).length || st.ivs.length || st.offers.length || st.proof.length || st.pay.length;
+  const backupDue = queue && hasData && (!st.backupAt || addDays(st.backupAt, 7) <= todayIso());
   const revs = queue ? revDue() : [], weak = st.ivs.filter(v => v.weak).slice(-3).reverse();
   const fups = queue ? Object.keys(st.jobs).filter(id => jobById[id] && followDue(id)).map(id => jobById[id]) : [], ws = weekScore();
   const tasks = list.map(([k, name, dur, text, src]) => { const v = (st.day[src] || {})[k], on = v === true, ids = k === "o" ? [...new Set(text.match(/J\d{3}/g) || [])] : []; return `
@@ -125,6 +133,7 @@ function viewToday(date) {
       </div>
       ${before ? `<p class="box pad">The sprint starts ${esc(fmt(DAYS[0].date))}. Here's day 1.</p>` : ""}
       ${after ? `<p class="box pad">This is the last day of the long plan. If the ₹2 Cr offer isn't signed yet, keep running <a href="#route/cE">Stage E</a>'s weekly system.</p>` : ""}
+      ${backupDue ? `<section class="box pad stack"><h3>Weekly backup</h3><p>Your progress lives only in this browser. ${st.backupAt ? `Last backup: ${esc(fmt(st.backupAt))}.` : "You haven't made a backup yet."} One click saves a file to your Downloads folder.</p><p><button type="button" class="btn lime" data-backup="1">Download backup now</button></p></section>` : ""}
       ${reviewDue ? `<section class="box pad stack"><h3>Monthly review: ${esc(monthName(lastMonth))}</h3><p>Ten minutes: what moved, what stalled, what to cut, and one focus for this month. Then paste it to Claude to adjust the plan.</p><p><a class="btn lime" href="#growth/review">Write the review</a></p></section>` : ""}
       ${tasks || `<p class="empty">Nothing planned for this day.</p>`}
       ${revs.length ? `<section class="box pad stack" aria-labelledby="rv-h"><h3 id="rv-h">Revision due (${revs.length})</h3>
@@ -133,7 +142,7 @@ function viewToday(date) {
           <span class="row"><button type="button" class="btn lime" style="min-height:36px" data-rev="${esc(u)}" data-ok="1">Got it</button><button type="button" class="btn ghost" style="min-height:36px" data-rev="${esc(u)}" data-ok="">Couldn't</button></span></li>`).join("")}</ul>
         ${revs.length > 5 ? `<p class="note">${revs.length - 5} more after these.</p>` : ""}</section>` : ""}
       ${fups.length ? `<section class="box pad fups" aria-labelledby="fu-h"><h3 id="fu-h">Follow-ups due (${fups.length})</h3>
-        <p class="note">No reply 5 days after you applied or messaged. Send one short note: the role, one line on what you built that matches, and a question. Then set the status to Followed up.</p>
+        <p class="note">No reply 5 days after you applied or messaged. Send one short note (<a href="#route/tpl3">copy the template</a>), then set the status to Followed up.</p>
         <div class="jobchips">${fups.map(jobChip).join("")}</div></section>` : ""}
     </div>
     <aside class="stack" aria-label="Progress">
@@ -384,13 +393,41 @@ function card(l, k, tk, badge, sub) {
   ${l.iq ? `<details style="margin-top:16px"><summary>Interview questions you must answer (${l.iq.length})</summary><ol class="iq">${l.iq.map(q => `<li>${esc(q)}</li>`).join("")}</ol></details>` : ""}
   </article>`;
 }
+// copy-paste messages for the job search; [brackets] are the only parts to change
+const TPL = [
+  ["1. Connection request", "LinkedIn: a company's page → People → filter by your college or TCS → pick 3 engineers → Connect → Add a note.",
+    "Hi [first name], I'm an engineer at TCS (also from [college]). I'm applying to [company]'s [job title] role and would value 2 minutes of your view on the team. Thanks!",
+    "Drop the college part if you didn't share one. Set the job to Messaged in Jobs."],
+  ["2. Ask for a referral", "When they accept the request, usually within 1 to 4 days. Attach your resume as a PDF.",
+    "Thanks for connecting, [first name]. I'm applying for this role: [job link]. I've built [one line: your best project, e.g. a RAG search tool over 10k documents with evaluation]: [GitHub link]. Would you be open to referring me? I've attached my resume. No worries at all if not.",
+    "No reply in 5 days: it shows under Follow-ups due on Today."],
+  ["3. Referral follow-up (send once, then stop)", "5 days after message 2 with no reply.",
+    "Hi [first name], just bumping this in case it got buried. Totally fine if it's not possible.",
+    "Set the job to Followed up. Never send a second follow-up: move on to the next person."],
+  ["4. Recruiter follow-up after applying", "When a job shows under Follow-ups due. Search LinkedIn for \"[company] recruiter\" or \"[company] talent acquisition\".",
+    "Hi [name], I applied for [job title] on [date]. I've built [one line: your best project]: [link]. Happy to share more if helpful. Thanks for your time!",
+    "Set the job to Followed up and it drops off the list."],
+  ["5. Thank-you after an interview", "Same day, to the recruiter or the interviewer if you have their email or LinkedIn.",
+    "Hi [name], thank you for today's [round] interview. I enjoyed the question on [one thing you discussed]. Looking forward to the next steps.",
+    "Then log the round in Jobs → Interviews while you remember it."],
+  ["6. You have an offer: tell the others", "When you get an offer and other companies are still at Interview. Send to each of their recruiters.",
+    "Hi [name], quick update: I've received an offer from another company and need to reply by [date]. [Company] is my first choice, so I wanted to check whether we can complete the remaining rounds before then.",
+    "This is normal and polite. Most companies speed up. Never name the other company or its number unless asked."],
+  ["7. Ask HR for the salary breakup", "After a verbal or written offer, before you accept.",
+    "Hi [name], thank you for the offer. Could you share the full salary breakup (basic, HRA, PF, variable and any joining bonus) so I can review it properly? I'll get back to you by [date].",
+    "Enter the numbers in Jobs → Offers to compare."],
+];
 const GROUPS = {
   career: ["Career", () => C.map(l => card(l, "c" + l.id, "c" + l.id, l.id, `${l.plan} · ${l.when}`))],
   skills: ["Skill drills", () => S.map(l => card(l, "s" + l.id, "s" + l.id, l.id, `Skill drill · ${l.when}`))],
   fund: ["Fundamentals", () => F.map(l => card(l, "s" + l.id, "s" + l.id, l.id, `Fundamentals · ${l.when}`))],
   build: ["Build levels", () => L.map((l, i) => card(l, "l" + i, String(i), i, `Level ${i} · ${P[l.p][0]} · about ${l.wk}`))],
+  msgs: ["Messages", () => [`<p class="lede">Copy, change the parts in [brackets], send. You don't need to write anything yourself. Aim for 3 referral asks a week.</p>`,
+    ...TPL.map(([name, when, text, then], i) => `<article class="box pad stack" id="tpl${i}"><h3>${esc(name)}</h3><p class="note"><b>When:</b> ${esc(when)}</p>
+      <blockquote style="margin:0;padding:12px 14px;border-left:4px solid var(--ink);background:var(--paper)">${esc(text)}</blockquote>
+      <p class="note"><b>Then:</b> ${esc(then)}</p><p><button class="btn ink" type="button" data-tpl="${i}">${I.copy}Copy message</button></p><div data-tta="${i}"></div></article>`)]],
 };
-const groupOf = k => k[0] === "c" ? "career" : k.startsWith("sS") ? "skills" : k.startsWith("sF") ? "fund" : "build";
+const groupOf = k => k.startsWith("tpl") ? "msgs" : k[0] === "c" ? "career" : k.startsWith("sS") ? "skills" : k.startsWith("sF") ? "fund" : "build";
 let rg = "build";
 function viewRoute(focus) {
   if (focus) rg = groupOf(focus);
@@ -536,24 +573,26 @@ function viewYou() {
       <p class="lede">Your ticks live in this browser only. On the device you used last, copy your code. On the other device, paste it and load. Loading replaces that device's progress.</p>
       <div class="two">
         <div class="stack" style="--gap:10px"><h3>1. Copy from here</h3><button class="btn lime" type="button" id="x-copy">${I.copy}Copy my progress code</button>
-          <a class="btn" id="x-file" download="route-tracker-backup.json" href="#">Download a backup file</a></div>
+          <button class="btn" type="button" id="x-file">Download a backup file</button>${st.backupAt ? `<p class="note">Last backup: ${esc(fmt(st.backupAt))}</p>` : ""}</div>
         <div class="stack" style="--gap:10px"><h3>2. Load on the other device</h3>
           <label class="field">Progress code<textarea id="x-in" placeholder="Paste a code that starts with RT1:"></textarea></label>
-          <button class="btn ink" type="button" id="x-load">Load this code</button><p id="x-msg" role="alert"></p></div>
+          <button class="btn ink" type="button" id="x-load">Load this code</button>
+          <label class="field">Or load a backup file<input class="input" type="file" id="x-upload" accept=".json,application/json"></label><p id="x-msg" role="alert"></p></div>
       </div>
       <details><summary>Start over</summary><p class="note" style="margin:8px 0">Clears every tick and job status on this device. Copy your code first if you might want it back.</p>
         <button class="btn" type="button" id="x-reset">Clear this device's progress</button></details>
     </section>
     <div class="profile stack">${document.getElementById("profile").innerHTML}</div></div>`;
   document.getElementById("x-copy").onclick = async () => { const c = encode(); try { await navigator.clipboard.writeText(c); toast("Code copied"); } catch (e) { const ta = document.getElementById("x-in"); ta.value = c; ta.select(); toast("Copy the selected code"); } };
-  document.getElementById("x-file").onclick = e => { e.currentTarget.href = URL.createObjectURL(new Blob([JSON.stringify(st, null, 1)], {type: "application/json"})); };
+  document.getElementById("x-file").onclick = () => { downloadBackup(); viewYou(); };
+  document.getElementById("x-upload").onchange = async e => { const f = e.target.files[0]; if (!f) return; document.getElementById("x-in").value = await f.text(); document.getElementById("x-load").click(); };
   document.getElementById("x-load").onclick = () => {
     const raw = document.getElementById("x-in").value.trim(), msg = document.getElementById("x-msg");
     try {
       const obj = raw.startsWith("RT1:") ? JSON.parse(decodeURIComponent(escape(atob(raw.slice(4))))) : JSON.parse(raw);
       if (typeof obj !== "object" || !obj.day || !obj.jobs) throw new Error("shape");
       st = Object.assign(blank(), obj); save(); msg.className = ""; msg.textContent = "Loaded. Your progress from the other device is here now."; toast("Progress loaded");
-    } catch (e) { msg.className = "err"; msg.textContent = "That code didn't load. Copy it again from the other device; it starts with RT1:."; }
+    } catch (e) { msg.className = "err"; msg.textContent = "That didn't load. Copy the code again from the other device (it starts with RT1:), or pick a file named route-tracker-backup-….json."; }
   };
   const r = document.getElementById("x-reset"); let armed = false;
   r.onclick = () => { if (!armed) { armed = true; r.textContent = "Click again to clear everything"; r.classList.add("ink"); return; } st = blank(); save(); toast("Progress cleared"); viewYou(); };
@@ -578,6 +617,7 @@ app.addEventListener("click", async e => {
     const was = window.scrollY; viewToday(); window.scrollTo(0, was); toast(!ok ? "Back in 3 days" : r.s < GAPS.length ? `Next in ${GAPS[r.s]} days` : "Learned. It won't come back."); return; }
   const dl = e.target.closest("[data-ivdel]");
   if (dl) { if (!dl.dataset.armed) { dl.dataset.armed = 1; dl.textContent = "Click again to delete"; return; } st.ivs = st.ivs.filter(v => v.id !== dl.dataset.ivdel); save(); toast("Interview deleted"); viewInterviews(); return; }
+  if (e.target.closest("[data-backup]")) { downloadBackup(); const was = window.scrollY; viewToday(); window.scrollTo(0, was); return; }
   const od = e.target.closest("[data-ofdel]");
   if (od) { if (!od.dataset.armed) { od.dataset.armed = 1; od.textContent = "Click again to delete"; return; } st.offers = st.offers.filter(o => o.id !== od.dataset.ofdel); save(); toast("Offer deleted"); viewOffers(); return; }
   const pd = e.target.closest("[data-paydel],[data-proofdel]");
@@ -586,6 +626,11 @@ app.addEventListener("click", async e => {
   const sk = e.target.closest("[data-skip]");
   if (sk) { const c = (st.day[sk.dataset.skip] ||= {}), k = sk.dataset.k, was = window.scrollY; c[k] = c[k] === "skip" ? false : "skip"; save();
     location.hash.startsWith("#day/") ? viewToday(sk.dataset.skip) : viewToday(); window.scrollTo(0, was); toast(c[k] ? "Skipped" : "Back in the queue"); return; }
+  const tp = e.target.closest("[data-tpl]");
+  if (tp) { const i = tp.dataset.tpl, txt = TPL[i][2];
+    try { await navigator.clipboard.writeText(txt); toast("Copied. Change the [brackets] before sending."); }
+    catch (err) { const box = app.querySelector(`[data-tta="${i}"]`); box.innerHTML = `<label class="field">Copy this text<textarea readonly></textarea></label>`; const ta = box.querySelector("textarea"); ta.value = txt; ta.select(); }
+    return; }
   const b = e.target.closest("[data-review]"); if (!b) return;
   const k = b.dataset.review, txt = reviewText(k);
   try { await navigator.clipboard.writeText(txt); toast("Review request copied. Paste it to Claude."); }
