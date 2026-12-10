@@ -62,6 +62,13 @@ if (new Date().getUTCHours() % 6 < 3 || process.env.FORCE_ALL) sources.push(["re
   .filter(j => isAiRole(j.title) && fits(j.candidate_required_location || "", true))
   .map(j => job("remotive", j.id, j.company_name, j.title, j.candidate_required_location, j.url, j.publication_date, "Remotive"))]);
 
+// Daily reads: the most upvoted AI stories on Hacker News, kept for a week so a missed day still has good ones.
+const AI_READ = /\b(ai|llms?|gpt[\w.-]*|claude|gemini|openai|anthropic|agents?|agentic|rag|evals?|inference|transformers?|fine-?tun\w*|embeddings?|mcp|deepseek|llama|qwen|mistral)\b/i;
+export const pickReads = (hits, prev = [], today = day()) => [...new Map([...prev, ...hits.filter(h => h.url && AI_READ.test(h.title))
+  .map(h => ({title: h.title, url: h.url, hn: `https://news.ycombinator.com/item?id=${h.objectID}`, points: h.points, date: day(h.created_at)}))]
+  .filter(r => r.date >= day(Date.parse(today) - 7 * 864e5)).map(r => [r.url, r])).values()].sort((a, b) => b.points - a.points).slice(0, 30);
+const fetchReads = async prev => pickReads((await get(`https://hn.algolia.com/api/v1/search?tags=story&numericFilters=created_at_i>${Math.floor(Date.now() / 1000) - 2 * 86400},points>80&hitsPerPage=300`)).hits, prev);
+
 const readPrev = () => existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8").replace(/^window\.FEED=/, "").replace(/;\s*$/, "")) : {updated: "", jobs: []};
 
 async function main() {
@@ -75,9 +82,10 @@ async function main() {
   const today = day(), uniq = [...new Map(jobs.map(j => [j.id, {...j, seen: seen[j.id] || today}])).values()]
     .sort((a, b) => b.seen.localeCompare(a.seen) || b.posted.localeCompare(a.posted)).slice(0, CAP);
   const fresh = uniq.filter(j => !seen[j.id]);
+  const reads = await fetchReads(prev.reads || []).catch(e => (console.warn("skip reads:", e.message), prev.reads || []));
   console.log(`${uniq.length} roles, ${fresh.length} new, ${failed.size} sources failed`);
-  if (JSON.stringify(uniq) === JSON.stringify(prev.jobs)) return;
-  writeFileSync(OUT, `window.FEED=${JSON.stringify({updated: new Date().toISOString(), jobs: uniq})};\n`);
+  if (JSON.stringify([uniq, reads]) === JSON.stringify([prev.jobs, prev.reads || []])) return;
+  writeFileSync(OUT, `window.FEED=${JSON.stringify({updated: new Date().toISOString(), jobs: uniq, reads})};\n`);
   // No alert on the first run, or it would announce every existing role as new.
   if (process.env.NTFY_TOPIC && prev.jobs.length && fresh.length) await fetch(`https://ntfy.sh/${process.env.NTFY_TOPIC}`, {method: "POST",
     headers: {Title: `${fresh.length} new AI roles`, Tags: "briefcase"},

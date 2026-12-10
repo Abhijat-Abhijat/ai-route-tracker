@@ -92,6 +92,85 @@ function queueRevision(date, on) {
 }
 const revDue = () => Object.entries(st.rev).filter(([, r]) => r.s < GAPS.length && r.due <= todayIso()).sort((a, b) => a[1].due < b[1].due ? -1 : 1);
 
+// ---------- small wins: tops each day up to 10 todos. Fresh news, a classic read, nudges from your numbers, rotating habits ----------
+// ticks live in st.day[date] under "r:<url>" (reads) and "h:<text start>" (habits); dayState ignores them, so the streak still means the big 3
+const HABITS = [
+  "LinkedIn post, 4 lines: one thing you learned this week, one thing that broke, one link. Then close the app.",
+  "Leave one useful comment (a question or an extra fact, never just \"Great post\") on a post by an AI engineer at a company you want.",
+  "Send one connection request with a note to an engineer at a target company (<a href=\"#route/tpl0\">copy template 1</a>).",
+  "Skim the titles on <a href=\"https://huggingface.co/papers\" target=\"_blank\" rel=\"noopener\">Hugging Face daily papers</a>. Read one abstract and write one line on what it does.",
+  "Open <a href=\"https://simonwillison.net/\" target=\"_blank\" rel=\"noopener\">Simon Willison's blog</a>, read the newest post, try one thing it links.",
+  "Push one commit to your project, even a README fix. Recruiters do look at the green squares.",
+  "Learning log, 3 lines: what you did today, what broke, what you'd tell a junior. These become interview stories.",
+  "Explain one idea out loud for 2 minutes as if in an interview (RAG, embeddings, attention, evals). Record it on your phone and listen once.",
+  "One LeetCode Easy, 15-minute timer, no hints. Speak your approach out loud before you type.",
+  "Write one STAR answer (situation, task, action, result) for: \"Tell me about a hard bug you fixed.\"",
+  "Edit one line of your Naukri profile so it shows as updated today. Recruiters sort by recently active.",
+  "Read the engineering blog of one target company. Note one thing you could mention in their interview.",
+  "Read the newest post on the <a href=\"https://www.anthropic.com/engineering\" target=\"_blank\" rel=\"noopener\">Anthropic engineering blog</a>, first section only.",
+  "15 minutes with one model feature you haven't used (tool calls, structured output, streaming) in a scratch file.",
+  "Save one remote AI job you'd want in 2 years. Write down the skills it asks for that you don't have yet.",
+  "Tidy one pinned repo: a screenshot or GIF, how to run it, and what you learned, at the top of the README.",
+  "Add one eval case to your project: an input, the expected output, and a check that runs.",
+  "Look up one remote company that pays in USD on <a href=\"https://www.levels.fyi/\" target=\"_blank\" rel=\"noopener\">levels.fyi</a>. Note the band for your level and the next one.",
+  "20-minute walk, phone in your pocket. A fresh head solves more problems than an extra hour.",
+  "Screens off 30 minutes before bed tonight. Sleep is when today's revision sticks.",
+  "Read one paragraph of an English article aloud, record it, listen back. Calm, slow speech wins interviews.",
+  "Reply to every recruiter message within a day, even with a polite no. They remember who replied.",
+  "Read the intro of one <a href=\"https://www.latent.space/\" target=\"_blank\" rel=\"noopener\">Latent Space</a> post or listen to 15 minutes of an episode.",
+  "Read one system design case on the <a href=\"https://blog.bytebytego.com/\" target=\"_blank\" rel=\"noopener\">ByteByteGo blog</a>. Draw the boxes from memory after.",
+  "Add one number to NUMBERS.md: latency you cut, users served, money or hours saved.",
+  "Write down what you spent today. Savings let you wait for the right offer instead of the first one.",
+];
+const TIPS = [
+  "Apply within 48 hours of a posting going up: early applicants get read, late ones get filtered.",
+  "A referral is worth about 10 cold applications. One message to an engineer beats ten Easy Apply clicks.",
+  "Never say a number first. \"I'm looking for a fair offer for the role, what's the budgeted range?\"",
+  "In every interview answer, say a number: how many users, how fast, how much money.",
+  "Stuck on a LeetCode problem for 25 minutes? Read the solution, close it, and write it again tomorrow.",
+  "Remote companies hire people who write clearly. Short, specific messages are a skill they test from the first email.",
+  "Recruiters skim a resume for about 7 seconds. Put your best project and its number in the top third.",
+  "\"I don't know, but here's how I'd find out\" is a good interview answer. Guessing is a bad one.",
+  "A counter-offer from your current company is almost never worth taking. Decide before you resign.",
+  "Ship small things often. One working demo beats a half-finished big project.",
+  "Before each interview, read the company's last 3 blog posts or launches and ask about one of them.",
+  "Get every offer in writing before you resign. A verbal offer is not an offer.",
+  "If a role says \"5+ years\" and you match 70% of the rest, apply anyway.",
+  "Rejection is information. Log the weak spot in Interviews and fix that one thing next.",
+];
+const CLASSICS = [
+  ["Building effective agents (Anthropic)", "https://www.anthropic.com/engineering/building-effective-agents"],
+  ["Your AI product needs evals (Hamel Husain)", "https://hamel.dev/blog/posts/evals/"],
+  ["Patterns for building LLM-based systems (Eugene Yan)", "https://eugeneyan.com/writing/llm-patterns/"],
+  ["What we learned from a year of building with LLMs", "https://applied-llms.org/"],
+  ["Contextual retrieval (Anthropic)", "https://www.anthropic.com/news/contextual-retrieval"],
+  ["Building a generative AI platform (Chip Huyen)", "https://huyenchip.com/2024/07/25/genai-platform.html"],
+  ["LLM powered autonomous agents (Lilian Weng)", "https://lilianweng.github.io/posts/2023-06-23-agent/"],
+  ["The illustrated transformer (Jay Alammar)", "https://jalammar.github.io/illustrated-transformer/"],
+  ["Prompt injection, the series (Simon Willison)", "https://simonwillison.net/series/prompt-injection/"],
+  ["Salary negotiation: make more money, be more valued (Patrick McKenzie)", "https://www.kalzumeus.com/2012/01/23/salary-negotiation/"],
+];
+const dayNum = s => Math.round(parse(s) / 864e5);
+const rot = (arr, start, n) => Array.from({length: Math.min(n, arr.length)}, (_, j) => arr[(start + j) % arr.length]);
+function smallWins(date, room, ws) {
+  const n = dayNum(date), ticks = st.day[date] || {};
+  const readElsewhere = new Set(Object.entries(st.day).flatMap(([dt, c]) => dt === date ? [] : Object.keys(c).filter(k => k[0] === "r" && c[k]).map(k => k.slice(2))));
+  const link = (t, u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+  const out = [];
+  const news = (FEED.reads || []).find(r => !readElsewhere.has(r.url));
+  if (news) out.push(["r:" + news.url, `News: read ${link(news.title, news.url)} <small>(${news.points} points, <a href="${esc(news.hn)}" target="_blank" rel="noopener">discussion</a>)</small>. Ask yourself: does this change what I should build or learn?`]);
+  const left = CLASSICS.filter(([, u]) => !readElsewhere.has(u)), cl = left[n % (left.length || 1)];
+  if (cl) out.push(["r:" + cl[1], `Deep read, 20 minutes: ${link(...cl)}. Write 3 bullet notes you could repeat in an interview.`]);
+  if (date === todayIso()) { // nudges from your own numbers only make sense for today
+    const pace = Math.ceil(TARGETS[0][1] * ((parse(date).getDay() + 6) % 7 + 1) / 7);
+    if (ws.n[0] < pace) out.push(["h:apply", `You're at ${ws.n[0]} of ${TARGETS[0][1]} applications this week, ${pace - ws.n[0]} behind pace. Send ${Math.min(3, pace - ws.n[0])} today from the <a href="#jobs/feed">live feed</a> or <a href="#jobs">plan list</a>.`]);
+    const fresh = FEED.jobs.filter(j => j.seen === date).length;
+    if (fresh) out.push(["h:feed", `${fresh} new role${fresh > 1 ? "s" : ""} in the <a href="#jobs/feed">live feed</a> today. Open each, apply to any that fit within 48 hours.`]);
+  }
+  out.push(...rot(HABITS, n * 5, Math.max(0, room - out.length)).map(h => ["h:" + h.replace(/<[^>]+>/g, "").slice(0, 30), h]));
+  return out.slice(0, Math.max(room, 2)).map(([k, html]) => ({k, html, on: ticks[k] === true}));
+}
+
 function viewToday(date) {
   const queue = !date, today = clampDay(todayIso()); date = clampDay(date || today);
   const i = dayIdx(date), d = DAYS[i], ds = dayState(d);
@@ -108,6 +187,7 @@ function viewToday(date) {
   const backupDue = queue && hasData && (!st.backupAt || addDays(st.backupAt, 7) <= todayIso());
   const revs = queue ? revDue() : [], weak = st.ivs.filter(v => v.weak).slice(-3).reverse();
   const fups = queue ? Object.keys(st.jobs).filter(id => jobById[id] && followDue(id)).map(id => jobById[id]) : [], ws = weekScore();
+  const wins = smallWins(date, 10 - list.length, ws);
   const tasks = list.map(([k, name, dur, text, src]) => { const v = (st.day[src] || {})[k], on = v === true, ids = k === "o" ? [...new Set(text.match(/J\d{3}/g) || [])] : []; return `
     <section class="box pad task${on ? " done" : ""}" aria-labelledby="t-${k}">
       <input type="checkbox" class="ck" id="ck-${k}" data-day="${src}" data-k="${k}"${on ? " checked" : ""} aria-describedby="t-${k}">
@@ -136,6 +216,9 @@ function viewToday(date) {
       ${backupDue ? `<section class="box pad stack"><h3>Weekly backup</h3><p>Your progress lives only in this browser. ${st.backupAt ? `Last backup: ${esc(fmt(st.backupAt))}.` : "You haven't made a backup yet."} One click saves a file to your Downloads folder.</p><p><button type="button" class="btn lime" data-backup="1">Download backup now</button></p></section>` : ""}
       ${reviewDue ? `<section class="box pad stack"><h3>Monthly review: ${esc(monthName(lastMonth))}</h3><p>Ten minutes: what moved, what stalled, what to cut, and one focus for this month. Then paste it to Claude to adjust the plan.</p><p><a class="btn lime" href="#growth/review">Write the review</a></p></section>` : ""}
       ${tasks || `<p class="empty">Nothing planned for this day.</p>`}
+      <section class="box pad stack" aria-labelledby="sw-h"><h3 id="sw-h">Small wins <small class="note mono">${wins.filter(w => w.on).length} of ${wins.length} · 5 to 20 min each</small></h3>
+        <ol class="steps">${wins.map((w, j) => `<li class="${w.on ? "on" : ""}"><input type="checkbox" class="ck sm" id="sw-${j}" data-x="${date}" data-k="${esc(w.k)}" aria-label="Small win ${j + 1} done"${w.on ? " checked" : ""}><span>${w.html}</span></li>`).join("")}</ol>
+      </section>
       ${revs.length ? `<section class="box pad stack" aria-labelledby="rv-h"><h3 id="rv-h">Revision due (${revs.length})</h3>
         <p class="note">Solve each again from a blank editor, no peeking. Got it: it comes back later. Couldn't: it comes back in 3 days.</p>
         <ul class="plain">${revs.slice(0, 5).map(([u, r]) => `<li class="row" style="justify-content:space-between"><span><a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.n)}</a> <small class="note mono">round ${r.s + 1} of ${GAPS.length}</small></span>
@@ -176,6 +259,7 @@ function viewToday(date) {
           <dt>Long plan</dt><dd>A ₹2 Cr WFH role in three more offers: $80k remote (<a href="#route/cC">Stage C</a>), $140k senior (<a href="#route/cD">Stage D</a>), then staff at ₹2 Cr (<a href="#route/cE">Stage E</a>): about 3.5 to 4 years, around 2030, sooner if offers come faster.</dd>
         </dl>
       </div>
+      <div class="box pad stack"><h3>Tip of the day</h3><p>${esc(TIPS[dayNum(date) % TIPS.length])}</p></div>
       <div class="box pad stack">
         <h3>Rules for today</h3>
         <ul class="plain">
@@ -602,6 +686,7 @@ function viewYou() {
 app.addEventListener("change", e => {
   const el = e.target, ds = el.dataset;
   if (ds.day) { (st.day[ds.day] ||= {})[ds.k] = el.checked; const dk = ds.day + ":" + ds.k; if (el.checked) st.doneOn[dk] = todayIso(); else delete st.doneOn[dk]; if (ds.k === "m") queueRevision(ds.day, el.checked); save(); const was = window.scrollY, queue = !location.hash.startsWith("#day/"); viewToday(queue ? undefined : ds.day); window.scrollTo(0, was); document.getElementById("ck-" + ds.k)?.focus(); if (el.checked) toast(queue ? "Done. Next one is up." : dayState(DAYS[dayIdx(ds.day)]).full ? "Day done. See you tomorrow." : "Saved"); return; }
+  if (ds.x) { (st.day[ds.x] ||= {})[ds.k] = el.checked; save(); const was = window.scrollY, id = el.id; viewToday(location.hash.startsWith("#day/") ? ds.x : undefined); window.scrollTo(0, was); document.getElementById(id)?.focus(); if (el.checked) toast("Small win. Keep going."); return; }
   if (ds.job) { const jr = st.jobs[ds.job] ||= {}; jr.status = el.value; (jr.log ||= {})[el.value] ||= todayIso(); save(); toast(`${jobById[ds.job] ? jobById[ds.job].company : ds.job}: ${el.value}`);
     if (location.hash === "" || location.hash === "#today") { const was = window.scrollY; viewToday(); window.scrollTo(0, was); return; } el.closest(".job")?.classList.toggle("applied", el.value !== "Not applied"); return; }
   if (ds.iv) { const v = st.ivs.find(x => x.id === ds.iv); if (v) { v.result = el.value; save(); toast(`${v.company}: ${el.value}`); } return; }

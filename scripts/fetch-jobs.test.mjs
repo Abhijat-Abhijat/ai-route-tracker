@@ -1,7 +1,7 @@
 // node --test scripts/
 import test from "node:test";
 import assert from "node:assert/strict";
-import {isAiRole, fits, hnHeader} from "./fetch-jobs.mjs";
+import {isAiRole, fits, hnHeader, pickReads} from "./fetch-jobs.mjs";
 
 test("AI engineering titles only", () => {
   assert.ok(isAiRole("Senior AI Engineer"));
@@ -32,4 +32,12 @@ test("remote-from-India or Delhi-NCR only", () => {
 
 test("HN header is the first line, decoded", () => {
   assert.equal(hnHeader("Acme | AI Engineer | REMOTE (India) &amp; EU<p>We build..."), "Acme | AI Engineer | REMOTE (India) & EU");
+});
+
+test("reads: AI stories with a link, a week kept, most upvoted first, no duplicates", () => {
+  const h = (id, title, points, url = "https://x/" + id) => ({objectID: id, title, points, url, created_at: "2026-12-10T05:00:00Z"});
+  const old = {title: "Old LLM post", url: "https://x/old", hn: "", points: 999, date: "2026-12-01"};
+  const kept = {title: "Agents in prod", url: "https://x/2", hn: "", points: 50, date: "2026-12-08"};
+  const r = pickReads([h("1", "New Claude model", 300), h("2", "Agents in prod", 120), h("3", "Rust 2.0 released", 900), h("4", "Ask HN: LLM tips", 400, null)], [old, kept], "2026-12-10");
+  assert.deepEqual(r.map(x => [x.url, x.points]), [["https://x/1", 300], ["https://x/2", 120]]);
 });
